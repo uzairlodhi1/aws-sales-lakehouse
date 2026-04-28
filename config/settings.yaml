@@ -1,0 +1,40 @@
+app:
+  name: aws-sales-lakehouse
+  version: "1.0.0"
+  environment: dev
+
+aws:
+  region: eu-west-1
+  s3:
+    bucket: sales-lakehouse-data
+    prefix:
+      raw:    raw/
+      bronze: bronze/
+      silver: silver/
+      gold:   gold/
+  glue:
+    database: sales_lakehouse
+    job_role_arn: arn:aws:iam::123456789012:role/GlueServiceRole
+    worker_type: G.1X
+    num_workers: 5
+    timeout_minutes: 60
+  redshift:
+    cluster_id: sales-dw
+    database: sales_dw
+    schema: gold
+    iam_role: arn:aws:iam::123456789012:role/RedshiftS3Role
+  athena:
+    workgroup: sales_lakehouse
+    output_location: s3://sales-lakehouse-data/athena-results/
+
+pipeline:
+  batch_size: 100000
+  partition_cols:
+    bronze: ["year", "month", "day"]
+    silver: ["year", "month", "region"]
+    gold:   ["year", "quarter", "region"]
+  watermark_days: 3
+
+logging:
+  level: INFO
+  format: "{time:YYYY-MM-DD HH:mm:ss} | {level} | {message}"
